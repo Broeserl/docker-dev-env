@@ -1,0 +1,28 @@
+#Download base image ubuntu 24.04
+FROM ubuntu:24.04
+
+# Disable Prompt During Packages Installation
+ARG DEBIAN_FRONTEND=noninteractive
+
+ARG UID
+ARG GID
+
+# Update Ubuntu Software repository
+RUN apt update --fix-missing && apt -y upgrade
+
+# Install standard tools
+RUN apt -y install sudo wget curl git git-lfs iproute2 unzip screen ranger
+
+# Install development tools
+RUN apt -y install build-essential make gcc g++ cmake
+
+# Add user dev
+RUN groupadd -g 1000 dev
+RUN useradd -u 1000 -g dev -s /bin/bash -m dev
+RUN chpasswd -e "" dev
+
+RUN usermod -aG sudo dev
+RUN echo 'dev ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/dev
+RUN chmod 0440 /etc/sudoers.d/dev
+
+USER dev

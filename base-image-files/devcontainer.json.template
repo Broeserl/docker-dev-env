@@ -1,0 +1,18 @@
+{
+  "name": "#Dev-Container#",
+  "build": {
+    "dockerfile": "#Dockerfile#"
+  },
+  "image": "#Dev-Container#-img",
+  "settings": { 
+    "terminal.integrated.shell.linux": "/bin/bash"
+  },
+  "runArgs": [
+    "--network=host",
+  ],
+  "postCreateCommand": "echo '#Dev-Container# is ready!'",
+  "mounts": [
+    "source=${localWorkspaceFolder}/.git,target=/workspaces/.git,type=bind,consistency=cached",
+    "source=${env:HOME}/.ssh,target=/root/.ssh,type=bind,readonly"
+  ]
+}
