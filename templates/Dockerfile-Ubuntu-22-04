@@ -4,8 +4,11 @@ FROM ubuntu:22.04
 # Disable Prompt During Packages Installation
 ARG DEBIAN_FRONTEND=noninteractive
 
-ARG UID
-ARG GID
+ARG UID=1000
+ARG GID=1000
+ARG USERNAME=dev
+
+RUN echo "UID: ${UID}, GID: ${GID}, USERNAME: ${USERNAME}"
 
 # Update Ubuntu Software repository
 RUN apt update --fix-missing && apt -y upgrade
@@ -16,13 +19,32 @@ RUN apt -y install sudo wget curl git git-lfs iproute2 unzip screen ranger
 # Install development tools
 RUN apt -y install build-essential make gcc g++ cmake
 
-# Add user dev
-RUN groupadd -g 1000 dev
-RUN useradd -u 1000 -g dev -s /bin/bash -m dev
-RUN chpasswd -e "" dev
+# Ensure the specified GID exists, creating the group if necessary
+RUN if ! getent group ${GID}; then \
+      groupadd -g ${GID} ${USERNAME}; \
+    else \
+      existing_group=$(getent group ${GID} | cut -d: -f1) && \
+      groupmod -n ${USERNAME} ${existing_group}; \
+    fi
 
-RUN usermod -aG sudo dev
-RUN echo 'dev ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/dev
-RUN chmod 0440 /etc/sudoers.d/dev
+# Ensure the specified UID exists, creating the user if necessary
+RUN if ! id -u ${UID}; then \
+      useradd -m -u ${UID} -g ${GID} -s /bin/bash ${USERNAME}; \
+    else \
+      existing_user=$(getent passwd ${UID} | cut -d: -f1) && \
+      usermod -l ${USERNAME} ${existing_user} && \
+      usermod -d /home/${USERNAME} -m ${USERNAME}; \
+    fi
 
-USER dev
+# Ensure the user is part of the sudo group and has passwordless sudo
+RUN usermod -aG sudo ${USERNAME} && \
+    echo '${USERNAME} ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/${USERNAME} && \
+    chmod 0440 /etc/sudoers.d/${USERNAME}
+
+# Switch to the new user
+USER ${USERNAME}
+
+# Set the home directory for the user
+ENV HOME /home/${USERNAME}
+WORKDIR /home/${USERNAME}
+

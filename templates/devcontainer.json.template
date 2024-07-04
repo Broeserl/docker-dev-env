@@ -1,7 +1,12 @@
 {
   "name": "#Dev-Container#",
   "build": {
-    "dockerfile": "#Dockerfile#"
+    "dockerfile": "#Dockerfile#",
+    "args": {
+      "UID": "${localEnv:UID}",
+      "GID": "${localEnv:GID}",
+      "USERNAME": "dev"
+    }
   },
   "image": "#Dev-Container#-img",
   "settings": { 
@@ -9,10 +14,11 @@
   },
   "runArgs": [
     "--network=host",
+    "--hostname=devcontainer"
   ],
   "postCreateCommand": "echo '#Dev-Container# is ready!'",
   "mounts": [
     "source=${localWorkspaceFolder}/.git,target=/workspaces/.git,type=bind,consistency=cached",
-    "source=${env:HOME}/.ssh,target=/root/.ssh,type=bind,readonly"
+    "source=${env:HOME}/.ssh,target=/home/${localEnv:USERNAME}/.ssh,type=bind,readonly"
   ]
 }
